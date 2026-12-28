@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { PrimeNG } from 'primeng/config';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { DialogService, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { PrimeNgModule } from './shared/prime.module';
 import { MessageService } from 'primeng/api';
@@ -27,7 +27,8 @@ export class AppComponent implements OnInit {
   constructor(
     private primeng: PrimeNG,
     private authService: AuthService,
-    private appInfoService: AppInfoService
+    private appInfoService: AppInfoService,
+    private router: Router
   ) {}
 
   ngOnInit() {
@@ -36,6 +37,12 @@ export class AppComponent implements OnInit {
     this.menuVisible = false; // Menu sempre inicia fechado
     // Carrega usuário se houver token válido, mas não inicia login automaticamente
     this.authService.initialize();
+
+    // Apos o login, volta para a rota que o usuario tentou acessar
+    const returnUrl = this.authService.consumirReturnUrl();
+    if (returnUrl && this.authService.isAuthenticated()) {
+      this.router.navigateByUrl(returnUrl);
+    }
 
     // Verificar se o banner beta foi fechado anteriormente
     const bannerFechado = localStorage.getItem('betaBannerFechado');

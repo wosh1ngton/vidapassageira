@@ -56,12 +56,22 @@
                         <i class="pi pi-search"></i>
                         <h2>Seu Itinerário</h2>
                     </div>
-                    <button pButton
-                            icon="pi pi-plus"
-                            label="Adicionar Atividade"
-                            class="p-button-rounded"
-                            (click)="adicionarItemItinerario()">
-                    </button>
+                    <div class="section-actions">
+                        <button pButton
+                                icon="pi pi-file-pdf"
+                                label="Exportar PDF"
+                                class="p-button-rounded p-button-outlined"
+                                [loading]="exportandoPdf"
+                                [disabled]="itinerarioDaViagem.length === 0"
+                                (click)="exportarItinerarioPdf()">
+                        </button>
+                        <button pButton
+                                icon="pi pi-plus"
+                                label="Adicionar Atividade"
+                                class="p-button-rounded"
+                                (click)="adicionarItemItinerario()">
+                        </button>
+                    </div>
                 </div>
 
                 <app-itinerario-viagem

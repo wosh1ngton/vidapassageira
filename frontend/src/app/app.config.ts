@@ -4,7 +4,7 @@ import { provideAnimationsAsync } from '@angular/platform-browser/animations/asy
 import { providePrimeNG } from 'primeng/config';
 import { routes } from './app.routes';
 import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
-import { OAuthService, provideOAuthClient } from 'angular-oauth2-oidc';
+import { OAuthService, OAuthStorage, provideOAuthClient } from 'angular-oauth2-oidc';
 import { AuthInterceptor } from './interceptors/auth-interceptor';
 import { provideMarkdown } from 'ngx-markdown';
 import { CustomTheme } from './shared/theme';
@@ -30,7 +30,9 @@ export const appConfig: ApplicationConfig = {
     }),   
     
     provideMarkdown(),
-    provideOAuthClient(), 
+    provideOAuthClient(),
+    // Persiste tokens entre abas e reaberturas do navegador (padrao seria sessionStorage)
+    { provide: OAuthStorage, useFactory: () => localStorage },
     provideHttpClient(withInterceptorsFromDi()),   
     {
       provide: HTTP_INTERCEPTORS,
@@ -41,12 +43,20 @@ export const appConfig: ApplicationConfig = {
     DialogService,
     MessageService,
     ConfirmationService,
-    provideAppInitializer(() => {
+    provideAppInitializer(async () => {
       const oauth = inject(OAuthService);
       oauth.configure(authCodeFlowConfig);
       oauth.setupAutomaticSilentRefresh();
-      return oauth.loadDiscoveryDocumentAndTryLogin();
+      await oauth.loadDiscoveryDocumentAndTryLogin();
 
-  }),
+      // Ao reabrir o app com access token expirado, renova antes das primeiras chamadas a API
+      if (!oauth.hasValidAccessToken() && oauth.getRefreshToken()) {
+        try {
+          await oauth.refreshToken();
+        } catch (err) {
+          console.warn('Nao foi possivel renovar a sessao:', err);
+        }
+      }
+    }),
   ],
 };

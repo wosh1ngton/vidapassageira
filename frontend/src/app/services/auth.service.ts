@@ -8,6 +8,7 @@ import { Injectable } from '@angular/core';
 export class AuthService {
   usuario: UsuarioDTO | null = null;
   private loginTriggered = false;
+  private refreshEmAndamento: Promise<boolean> | null = null;
 
   constructor(
     private oauthService: OAuthService,
@@ -24,7 +25,7 @@ export class AuthService {
     }
   }
 
-  initLoginFlow() {
+  initLoginFlow(returnUrl?: string) {
 
     if (this.loginTriggered) {
       return;
@@ -36,7 +37,51 @@ export class AuthService {
     }
 
     this.loginTriggered = true;
-    this.oauthService.initCodeFlow();
+    // O "state" volta do Keycloak apos o login e e usado para retornar a rota original
+    this.oauthService.initCodeFlow(returnUrl ? encodeURIComponent(returnUrl) : undefined);
+  }
+
+  /**
+   * Garante um access token valido: se expirou, tenta renova-lo com o refresh token.
+   * Chamadas simultaneas compartilham a mesma renovacao.
+   */
+  garantirTokenValido(): Promise<boolean> {
+    if (this.oauthService.hasValidAccessToken()) {
+      return Promise.resolve(true);
+    }
+    return this.renovarToken();
+  }
+
+  renovarToken(): Promise<boolean> {
+    if (!this.oauthService.getRefreshToken()) {
+      return Promise.resolve(false);
+    }
+    if (!this.refreshEmAndamento) {
+      this.refreshEmAndamento = this.oauthService
+        .refreshToken()
+        .then(() => true)
+        .catch((err) => {
+          console.warn('Falha ao renovar token:', err);
+          return false;
+        })
+        .finally(() => (this.refreshEmAndamento = null));
+    }
+    return this.refreshEmAndamento;
+  }
+
+  /**
+   * Rota para onde o usuario queria ir antes do login (enviada no state do OAuth).
+   */
+  consumirReturnUrl(): string | null {
+    const state = this.oauthService.state;
+    if (!state) return null;
+    this.oauthService.state = '';
+    try {
+      const url = decodeURIComponent(state);
+      return url.startsWith('/') ? url : null;
+    } catch {
+      return null;
+    }
   }
 
   private loadUser() {

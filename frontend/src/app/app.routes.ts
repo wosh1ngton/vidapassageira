@@ -9,6 +9,7 @@ import { PageNotFoundComponent } from './componentes/shared/page-not-found/page-
 import { TermosComponent } from './componentes/legal/termos/termos.component';
 import { PrivacidadeComponent } from './componentes/legal/privacidade/privacidade.component';
 import { ConfiguracoesComponent } from './componentes/configuracoes/configuracoes.component';
+import { authGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
     {
@@ -26,10 +27,12 @@ export const routes: Routes = [
     {
         path: 'viagens',
         component: ListarViagemComponent,
+        canActivate: [authGuard],
     },
     {
         path: 'destinos',
-        component: DestinoComponent
+        component: DestinoComponent,
+        canActivate: [authGuard],
     },
     {
         path: 'descobrir',
@@ -38,10 +41,12 @@ export const routes: Routes = [
     {
         path: 'planejar/:id',
         component: PlanejarViagemComponent,
+        canActivate: [authGuard],
     },
     {
         path: 'configuracoes',
-        component: ConfiguracoesComponent
+        component: ConfiguracoesComponent,
+        canActivate: [authGuard],
     },
     {
         path: 'termos',

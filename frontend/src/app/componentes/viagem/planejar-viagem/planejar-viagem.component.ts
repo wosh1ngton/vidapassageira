@@ -25,6 +25,7 @@ import { ItinerarioViagemComponent } from '../itinerario-viagem/itinerario-viage
 import { DialogService, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { ItinerarioFormComponent } from '../itinerario-viagem/form-itinerario-viagem/form-itinerario-viagem.component';
 import { DateUtil } from '../../../shared/util/date-util';
+import { ExportarPdfService } from '../../../services/exportar-pdf.service';
 
 
 @Component({
@@ -50,7 +51,8 @@ export class PlanejarViagemComponent implements OnInit {
     private viagemService: ViagemService,
     private sugestaoIaService: SugestaoIaService,
     private messageService: MessageService,
-    private dialogService: DialogService
+    private dialogService: DialogService,
+    private exportarPdfService: ExportarPdfService
   ) {}
 
   
@@ -74,6 +76,7 @@ export class PlanejarViagemComponent implements OnInit {
   exibirBtnSalvarOpiniaoIA: boolean = false;
   loadingIA: boolean = false;
   loadingMessage: string = '';
+  exportandoPdf: boolean = false;
 
   // Dialog de regeneração
   mostrarDialogRegenerar = false;
@@ -286,6 +289,23 @@ export class PlanejarViagemComponent implements OnInit {
           this.salvarTodosItensItinerario();
         },
       });
+  }
+
+  async exportarItinerarioPdf(): Promise<void> {
+    if (this.itinerarioDaViagem.length === 0) return;
+    this.exportandoPdf = true;
+    try {
+      await this.exportarPdfService.exportarItinerario(this.viagem, this.itinerarioDaViagem);
+    } catch (err) {
+      console.error('Erro ao exportar PDF:', err);
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Erro',
+        detail: 'Não foi possível gerar o PDF do itinerário.',
+      });
+    } finally {
+      this.exportandoPdf = false;
+    }
   }
 
   selectTipo(tipo: TipoSugestaoIaEnum) {
